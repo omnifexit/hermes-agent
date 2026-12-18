@@ -1,0 +1,31 @@
+#
+# docker-compose.coolify.yml: Hermes Agent behind Coolify's reverse proxy.
+#
+# Differs from docker-compose.yml in what a proxy needs: no `network_mode: host`
+# (Traefik routes over the Docker network) and the dashboard binds 0.0.0.0 inside
+# the container on the port Coolify's domain points at. The gateway runs as the
+# main process; the dashboard runs beside it as an s6 service.
+#
+# In Coolify: Build Pack "Docker Compose", Docker Compose Location
+# "/docker-compose.coolify.yml", domain on service "gateway", port 3000, and set
+# HERMES_DASHBOARD_BASIC_AUTH_USERNAME / _PASSWORD under Environment Variables
+# (a non-loopback dashboard refuses to start without a sign-in provider).
+#
+services:
+  gateway:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - hermes-data:/opt/data
+    environment:
+      - HERMES_DASHBOARD=1
+      - HERMES_DASHBOARD_HOST=0.0.0.0
+      - HERMES_DASHBOARD_PORT=3000
+      - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${HERMES_DASHBOARD_BASIC_AUTH_USERNAME}
+      - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD}
+    expose:
+      - "3000"
+    command: ["gateway", "run"]
+
+volumes:
+  hermes-data:
